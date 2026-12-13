@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uzay Kaşifi</title>
+<style>
+:root{
+  --bg:#05030f; --card:rgba(20,18,50,.75); --line:rgba(120,140,255,.25);
+  --blue:#4d7cff; --purple:#9b5cff; --teal:#22e6d0; --text:#e8ecff; --muted:#9aa3d6;
+  --ok:#1fd68a; --bad:#ff4d6d;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);
+  background:radial-gradient(ellipse at 20% 10%,#1a1052 0%,transparent 55%),
+             radial-gradient(ellipse at 85% 90%,#0b3a4a 0%,transparent 50%),var(--bg);
+  background-attachment:fixed;overflow-x:hidden;
+}
+/* Yıldızlar */
+.stars,.stars::before,.stars::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:radial-gradient(1.5px 1.5px at 20px 30px,#fff,transparent),
+    radial-gradient(1px 1px at 90px 120px,#bcd,transparent),
+    radial-gradient(1.5px 1.5px at 160px 60px,#9ff,transparent),
+    radial-gradient(1px 1px at 230px 180px,#fff,transparent),
+    radial-gradient(1.5px 1.5px at 300px 90px,#c9f,transparent);
+  background-size:320px 220px;animation:twinkle 4s infinite alternate;
+}
+.stars::before{background-size:410px 290px;animation-duration:6s;opacity:.6;transform:translate(40px,30px)}
+.stars::after{background-size:530px 370px;animation-duration:9s;opacity:.4;transform:translate(90px,70px)}
+@keyframes twinkle{from{opacity:.35}to{opacity:1}}
+
+#app{position:relative;z-index:1;max-width:960px;margin:0 auto;padding:16px;min-height:100vh;display:flex;flex-direction:column}
+.hud{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  padding:10px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);backdrop-filter:blur(6px);font-size:.95rem}
+.hud b{color:var(--teal)}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;flex:1;min-width:90px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--teal));transition:width .5s}
+.screen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px 0;animation:fade .5s}
+.hidden{display:none!important}
+@keyframes fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+h1{font-size:clamp(2.2rem,8vw,4rem);letter-spacing:2px;
+  background:linear-gradient(90deg,var(--teal),var(--blue),var(--purple));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:clamp(1.4rem,5vw,2rem);margin-bottom:6px}
+p.sub{color:var(--muted);margin:10px 0 20px;max-width:520px;line-height:1.5}
+.btn{cursor:pointer;border:0;border-radius:99px;padding:14px 34px;font-size:1.05rem;font-weight:700;color:#fff;
+  background:linear-gradient(90deg,var(--blue),var(--purple));box-shadow:0 0 22px rgba(120,90,255,.5);transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 0 32px rgba(34,230,208,.55)}
+.btn.ghost{background:transparent;border:1px solid var(--line);box-shadow:none;color:var(--muted);padding:10px 22px;font-size:.9rem}
+.btn.ghost:hover{color:var(--text);border-color:var(--teal)}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+
+/* Uzay gemisi */
+.ship{width:150px;height:190px;margin:10px auto;animation:float 3.5s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(34,230,208,.45))}
+.ship.small{width:70px;height:90px;margin:0}
+.flame{transform-origin:50% 0;animation:flame .25s infinite alternate}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes flame{from{transform:scaleY(.7)}to{transform:scaleY(1.25)}}
+
+/* Gezegen kartları */
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;width:100%;margin-top:16px}
+.pcard{cursor:pointer;position:relative;padding:20px 12px;border-radius:20px;border:1px solid var(--line);background:var(--card);
+  transition:transform .2s,box-shadow .2s,border-color .2s;color:inherit;font:inherit}
+.pcard:hover,.pcard:focus-visible{transform:translateY(-6px);border-color:var(--teal);box-shadow:0 10px 30px rgba(77,124,255,.35);outline:0}
+.planet{width:90px;height:90px;border-radius:50%;margin:0 auto 12px;animation:spin 6s linear infinite;
+  box-shadow:inset -14px -10px 25px rgba(0,0,0,.65),0 0 28px var(--glow,#4d7cff)}
+@keyframes spin{from{background-position:0 0}to{background-position:180px 0}}
+.pcard h3{font-size:1.15rem}
+.pcard small{display:block;color:var(--muted);margin-top:6px;line-height:1.35}
+.badge{position:absolute;top:10px;right:10px;background:var(--ok);color:#022;font-weight:800;font-size:.72rem;padding:3px 9px;border-radius:99px}
+.best{color:var(--teal);font-weight:700;margin-top:6px;font-size:.9rem}
+
+/* Soru ekranı */
+.qbox{width:100%;max-width:640px;padding:22px;border:1px solid var(--line);border-radius:20px;background:var(--card);text-align:left}
+.qtop{display:flex;gap:12px;align-items:center;margin-bottom:16px;font-size:.9rem;color:var(--muted)}
+.qtext{font-size:clamp(1.1rem,4vw,1.4rem);margin-bottom:18px;line-height:1.4}
+.opts{display:grid;gap:10px}
+.opt{cursor:pointer;width:100%;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--line);
+  background:rgba(255,255,255,.04);color:var(--text);font:inherit;transition:.2s}
+.opt:hover:not(:disabled){border-color:var(--teal);background:rgba(34,230,208,.1);transform:translateX(4px)}
+.opt:disabled{cursor:default}
+.opt.correct{background:rgba(31,214,138,.2);border-color:var(--ok);animation:pop .4s}
+.opt.wrong{background:rgba(255,77,109,.2);border-color:var(--bad);animation:shake .4s}
+@keyframes pop{50%{transform:scale(1.03)}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.fb{min-height:24px;margin:14px 0 4px;font-weight:600}
+.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+
+.big{font-size:clamp(3rem,14vw,5rem);font-weight:900;color:var(--teal);text-shadow:0 0 30px rgba(34,230,208,.6)}
+.stars-row{font-size:2.2rem;letter-spacing:6px;margin:8px 0}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1a1650;border:1px solid var(--teal);
+  padding:10px 20px;border-radius:99px;font-size:.9rem;z-index:5;animation:fade .3s}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="stars"></div>
+<div id="app">
+
+  <div class="hud">
+    <span>🚀 Puan: <b id="hudScore">0</b></span>
+    <span style="display:flex;gap:8px;align-items:center;flex:1;min-width:150px">
+      <span>Görev: <b id="hudDone">0/4</b></span><div class="bar"><i id="hudBar"></i></div>
+    </span>
+  </div>
+
+  <!-- 1. Başlangıç -->
+  <section id="start" class="screen">
+    <h1>UZAY KAŞİFİ</h1>
+    <svg class="ship" viewBox="0 0 100 130" aria-label="Uzay gemisi">
+      <defs>
+        <linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#4d7cff"/><stop offset="1" stop-color="#9b5cff"/></linearGradient>
+      </defs>
+      <g class="flame"><path d="M40 88 Q50 128 60 88Z" fill="#ff9a3c"/><path d="M44 88 Q50 112 56 88Z" fill="#fff3a0"/></g>
+      <path d="M50 4 Q74 30 70 82 H30 Q26 30 50 4Z" fill="url(#g1)" stroke="#22e6d0" stroke-width="1.5"/>
+      <path d="M30 60 L10 92 L32 84Z M70 60 L90 92 L68 84Z" fill="#22e6d0"/>
+      <circle cx="50" cy="42" r="12" fill="#0a0a2a" stroke="#22e6d0" stroke-width="2"/>
+      <circle cx="46" cy="38" r="4" fill="#9ff" opacity=".7"/>
+    </svg>
+    <p class="sub">Güneş Sistemi'nde yolculuğa çık! Gezegenleri keşfet, soruları cevapla ve en yüksek puanı topla.</p>
+    <div class="row">
+      <button class="btn" id="btnStart">Oyuna Başla</button>
+    </div>
+    <div class="row"><button class="btn ghost" id="btnReset">İlerlemeyi Sıfırla</button></div>
+  </section>
+
+  <!-- 2. Gezegen seçimi -->
+  <section id="planets" class="screen hidden">
+    <svg class="ship small" viewBox="0 0 100 130"><path d="M50 4 Q74 30 70 82 H30 Q26 30 50 4Z" fill="#6a6cff" stroke="#22e6d0" stroke-width="3"/><path d="M30 60 L10 92 L32 84Z M70 60 L90 92 L68 84Z" fill="#22e6d0"/><circle cx="50" cy="42" r="12" fill="#0a0a2a"/></svg>
+    <h2>Bir Gezegen Seç</h2>
+    <p class="sub">Her gezegende 5 soru seni bekliyor. Doğru cevap = 10 puan!</p>
+    <div class="grid" id="planetGrid"></div>
+  </section>
+
+  <!-- 3. Soru -->
+  <section id="quiz" class="screen hidden">
+    <div class="qbox">
+      <div class="qtop"><span id="qPlanet"></span><span id="qCount"></span><div class="bar"><i id="qBar"></i></div><span>⭐ <b id="qScore">0</b></span></div>
+      <div class="qtext" id="qText"></div>
+      <div class="opts" id="qOpts"></div>
+      <div class="fb" id="qFb" aria-live="polite"></div>
+      <div class="row" style="justify-content:flex-end"><button class="btn hidden" id="btnNext">Sonraki ➜</button></div>
+    </div>
+  </section>
+
+  <!-- 4. Sonuç -->
+  <section id="result" class="screen hidden">
+    <h2 id="rTitle">Görev Tamamlandı!</h2>
+    <div class="stars-row" id="rStars"></div>
+    <div class="big" id="rScore">0</div>
+    <p class="sub" id="rText"></p>
+    <div class="row">
+      <button class="btn" id="btnAgain">Tekrar Oyna</button>
+      <button class="btn ghost" id="btnBack">Gezegenlere Dön</button>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+const SAVE_KEY = "uzayKasifi_v1";
+const POINTS = 10;
+
+const PLANETS = [
+  { id:"dunya", name:"Dünya", glow:"#3aa0ff",
+    skin:"radial-gradient(circle at 30% 30%,#4fd1ff,#1f5fd8 60%,#0a2a6a)",
+    story:"Mavi gezegenimizi tanıyor musun?",
+    qs:[
+      {q:"Dünya, Güneş'in etrafında bir turu yaklaşık ne kadar sürede tamamlar?",o:["1 ay","6 ay","1 yıl","10 yıl"],a:2},
+      {q:"Dünya'nın doğal uydusu hangisidir?",o:["Ay","Titan","Phobos","Europa"],a:0},
+      {q:"Dünya yüzeyinin yaklaşık yüzde kaçı sularla kaplıdır?",o:["%21","%50","%71","%95"],a:2},
+      {q:"Dünya atmosferinde en çok bulunan gaz hangisidir?",o:["Oksijen","Azot","Karbondioksit","Hidrojen"],a:1},
+      {q:"Gece ve gündüz neden oluşur?",o:["Ay'ın Dünya'yı örtmesi","Dünya'nın Güneş'e yaklaşıp uzaklaşması","Dünya'nın kendi ekseni etrafında dönmesi","Güneş'in Dünya'yı dolanması"],a:2}
+    ]},
+  { id:"mars", name:"Mars", glow:"#ff6a3c",
+    skin:"radial-gradient(circle at 30% 30%,#ffb08a,#d9482b 60%,#5a1a0e)",
+    story:"Kızıl Gezegen'in sırlarını çöz.",
+    qs:[
+      {q:"Hangi gezegene 'Kızıl Gezegen' denir?",o:["Venüs","Mars","Merkür","Jüpiter"],a:1},
+      {q:"Mars'ın iki uydusu hangileridir?",o:["Ay ve Titan","Io ve Europa","Phobos ve Deimos","Triton ve Nereid"],a:2},
+      {q:"Güneş Sistemi'nin en yüksek volkanı Olympus Mons hangi gezegendedir?",o:["Dünya","Venüs","Mars","Satürn"],a:2},
+      {q:"Mars'ın kırmızı rengi hangi maddeden gelir?",o:["Demir oksit (pas)","Bakır","Kırmızı su","Yanardağ külü"],a:0},
+      {q:"Mars'ta bir gün yaklaşık kaç saat sürer?",o:["12 saat","24 saat 37 dakika","48 saat","10 saat"],a:1}
+    ]},
+  { id:"jupiter", name:"Jüpiter", glow:"#d9a066",
+    skin:"repeating-linear-gradient(0deg,#e8c9a0 0 10px,#b87a4b 10px 18px,#f2e0c4 18px 26px)",
+    story:"Gaz devinin dev gizemleri seni bekliyor.",
+    qs:[
+      {q:"Güneş Sistemi'nin en büyük gezegeni hangisidir?",o:["Satürn","Neptün","Jüpiter","Dünya"],a:2},
+      {q:"Jüpiter'deki 'Büyük Kırmızı Leke' nedir?",o:["Bir volkan","Dev bir fırtına","Bir uydu","Bir göl"],a:1},
+      {q:"Jüpiter'in en büyük uydusu hangisidir?",o:["Ganymede","Ay","Titan","Triton"],a:0},
+      {q:"Jüpiter ağırlıklı olarak hangi gazlardan oluşur?",o:["Oksijen ve azot","Hidrojen ve helyum","Metan ve neon","Karbondioksit"],a:1},
+      {q:"Jüpiter'in yüzeyine ayak basılabilir mi?",o:["Evet, kayalıktır","Evet, buzludur","Hayır, bir gaz devidir","Evet, okyanusludur"],a:2}
+    ]},
+  { id:"saturn", name:"Satürn", glow:"#f2d27a",
+    skin:"radial-gradient(circle at 30% 30%,#fff1b8,#d9b25a 60%,#6b5320)",
+    story:"Halkalı gezegenin buzlu dünyasına yolculuk!",
+    qs:[
+      {q:"Hangi gezegen güzel halkalarıyla ünlüdür?",o:["Mars","Satürn","Merkür","Venüs"],a:1},
+      {q:"Satürn'ün halkaları neyden oluşur?",o:["Gaz bulutları","Sıvı metal","Buz ve kaya parçaları","Katı altın"],a:2},
+      {q:"Satürn'ün en büyük uydusu hangisidir?",o:["Titan","Ay","Io","Phobos"],a:0},
+      {q:"Satürn'ün yoğunluğu sudan azdır. Dev bir suya konsaydı ne olurdu?",o:["Batardı","Yüzerdi","Buharlaşırdı","Donardı"],a:1},
+      {q:"Satürn, Güneş'e uzaklık bakımından kaçıncı gezegendir?",o:["4.","5.","6.","8."],a:2}
+    ]}
+];
+
+const $ = id => document.getElementById(id);
+const screens = ["start","planets","quiz","result"];
+
+/* ---- Kayıt ---- */
+let save = { best:{}, done:{} };
+let storageOk = true;
+
+function loadProgress(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return;
+    const d = JSON.parse(raw);
+    if(d && typeof d.best==="object" && typeof d.done==="object"){
+      PLANETS.forEach(p=>{
+        if(Number.isFinite(d.best[p.id])) save.best[p.id]=Math.max(0,Math.min(5*POINTS,d.best[p.id]));
+        if(d.done[p.id]===true) save.done[p.id]=true;
+      });
+    }
+  }catch(e){ storageOk=false; }
+}
+function saveProgress(){
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }
+  catch(e){ if(storageOk){ storageOk=false; toast("İlerleme kaydedilemiyor (tarayıcı izni yok)."); } }
+}
+function resetProgress(){
+  if(!confirm("Tüm puanların ve tamamlanan görevlerin silinecek. Emin misin?")) return;
+  save = { best:{}, done:{} };
+  try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+  updateHud(); renderPlanets(); toast("İlerleme sıfırlandı.");
+}
+
+/* ---- Yardımcılar ---- */
+function toast(msg){
+  const t=document.createElement("div"); t.className="toast"; t.textContent=msg;
+  document.body.appendChild(t); setTimeout(()=>t.remove(),2600);
+}
+function shuffle(arr){
+  const a=arr.slice();
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+function showScreen(name){
+  screens.forEach(s=>$(s).classList.toggle("hidden", s!==name));
+}
+function totalScore(){ return Object.values(save.best).reduce((a,b)=>a+b,0); }
+function doneCount(){ return PLANETS.filter(p=>save.done[p.id]).length; }
+function updateHud(){
+  $("hudScore").textContent = totalScore();
+  $("hudDone").textContent = doneCount()+"/"+PLANETS.length;
+  $("hudBar").style.width = (doneCount()/PLANETS.length*100)+"%";
+}
+
+/* ---- Gezegen seçimi ---- */
+function renderPlanets(){
+  const grid=$("planetGrid"); grid.innerHTML="";
+  PLANETS.forEach(p=>{
+    const b=document.createElement("button"); b.className="pcard"; b.style.setProperty("--glow",p.glow);
+    const pl=document.createElement("div"); pl.className="planet"; pl.style.background=p.skin; pl.style.backgroundSize="180px 100%";
+    const h=document.createElement("h3"); h.textContent=p.name;
+    const s=document.createElement("small"); s.textContent=p.story;
+    b.append(pl,h,s);
+    if(save.done[p.id]){
+      const bd=document.createElement("span"); bd.className="badge"; bd.textContent="✓ Tamamlandı"; b.appendChild(bd);
+    }
+    if(p.id in save.best){
+      const be=document.createElement("div"); be.className="best"; be.textContent="En iyi: "+save.best[p.id]+"/50"; b.appendChild(be);
+    }
+    b.addEventListener("click",()=>startMission(p.id));
+    grid.appendChild(b);
+  });
+}
+
+/* ---- Görev / Soru akışı ---- */
+let cur = null; // {planet, qs, i, score, correct, answered}
+
+function startMission(id){
+  const planet = PLANETS.find(p=>p.id===id); if(!planet) return;
+  cur = { planet, qs:shuffle(planet.qs), i:0, score:0, correct:0, answered:false };
+  showScreen("quiz"); renderQuestion();
+}
+
+function renderQuestion(){
+  const q = cur.qs[cur.i]; cur.answered=false;
+  $("qPlanet").textContent = cur.planet.name;
+  $("qCount").textContent = "Soru "+(cur.i+1)+"/"+cur.qs.length;
+  $("qBar").style.width = (cur.i/cur.qs.length*100)+"%";
+  $("qScore").textContent = cur.score;
+  $("qText").textContent = q.q;
+  $("qFb").textContent=""; $("qFb").className="fb";
+  $("btnNext").classList.add("hidden");
+  $("btnNext").textContent = cur.i===cur.qs.length-1 ? "Sonucu Gör 🏁" : "Sonraki ➜";
+
+  const correctText = q.o[q.a];           // doğru cevabı metin olarak sakla
+  const box=$("qOpts"); box.innerHTML="";
+  shuffle(q.o).forEach(text=>{
+    const b=document.createElement("button"); b.className="opt"; b.textContent=text;
+    b.addEventListener("click",()=>answer(b,text,correctText));
+    box.appendChild(b);
+  });
+}
+
+function answer(btn,text,correctText){
+  if(cur.answered) return;               // çift tıklamayı engelle
+  cur.answered=true;
+  const all=[...$("qOpts").children];
+  all.forEach(b=>{ b.disabled=true; if(b.textContent===correctText) b.classList.add("correct"); });
+  if(text===correctText){
+    cur.score+=POINTS; cur.correct++;
+    $("qFb").textContent="✅ Doğru! +"+POINTS+" puan"; $("qFb").className="fb ok";
+  }else{
+    btn.classList.add("wrong");
+    $("qFb").textContent="❌ Yanlış. Doğru cevap: "+correctText; $("qFb").className="fb bad";
+  }
+  $("qScore").textContent=cur.score;
+  $("btnNext").classList.remove("hidden");
+  $("btnNext").focus();
+}
+
+function nextQuestion(){
+  if(!cur || !cur.answered) return;
+  cur.i++;
+  if(cur.i>=cur.qs.length) finishMission(); else renderQuestion();
+}
+
+function finishMission(){
+  const id=cur.planet.id;
+  if(!(id in save.best) || cur.score>save.best[id]) save.best[id]=cur.score; // en yüksek skor
+  save.done[id]=true;
+  saveProgress(); updateHud();
+
+  const n=cur.correct;
+  $("rTitle").textContent = cur.planet.name+" görevi tamamlandı!";
+  $("rStars").textContent = "⭐".repeat(n>=5?3:n>=3?2:n>=1?1:0) || "🌑";
+  $("rScore").textContent = cur.score+" / "+cur.qs.length*POINTS;
+  $("rText").textContent = n===5 ? "Kusursuz! Gerçek bir uzay kaşifisin!" :
+                           n>=3 ? "Harika iş! Biraz daha çalışırsan tam puan senin." :
+                                  "Yolculuk yeni başladı. Tekrar dene, daha iyisini yaparsın!";
+  $("rText").textContent += " ("+n+" doğru, "+(cur.qs.length-n)+" yanlış)";
+  showScreen("result");
+}
+
+/* ---- Olaylar ---- */
+function init(){
+  loadProgress(); updateHud(); renderPlanets();
+  $("btnStart").addEventListener("click",()=>{ renderPlanets(); showScreen("planets"); });
+  $("btnReset").addEventListener("click",resetProgress);
+  $("btnNext").addEventListener("click",nextQuestion);
+  $("btnAgain").addEventListener("click",()=>startMission(cur.planet.id));
+  $("btnBack").addEventListener("click",()=>{ renderPlanets(); showScreen("planets"); });
+  document.addEventListener("keydown",e=>{
+    if($("quiz").classList.contains("hidden")) return;
+    const opts=[...$("qOpts").children];
+    if(e.key>="1" && e.key<="4" && opts[+e.key-1] && !cur.answered) opts[+e.key-1].click();
+    else if(e.key==="Enter" && cur.answered) nextQuestion();
+  });
+  if(!storageOk) toast("İlerleme kaydedilemiyor (tarayıcı izni yok).");
+}
+init();
+</script>
+</body>
+</html>
